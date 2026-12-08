@@ -80,22 +80,23 @@ while (girdi != "0")
     {
         Console.WriteLine(ex.Message);
     }
-    Console.WriteLine("Çıkış yapıldı..");
 }
+Console.WriteLine("Çıkış yapıldı..");
 class Kitap
 {
     public string Ad { get; set; }
     public string Yazar { get; set; }
-    public bool OduncteMi { get; private set; }
+    public bool OduncteMi => this.OduncTarihi is not null;
+    public DateTime? OduncTarihi { get; private set; }
     public Kitap(string ad, string yazar) { this.Ad = ad; this.Yazar = yazar; }
 
     public void OduncAlindi()
     {
-        OduncteMi = true;
+        OduncTarihi = DateTime.Today;
     }
     public void IadeAlindi()
     {
-        OduncteMi = false;
+        OduncTarihi = null;
     }
 }
 
@@ -197,12 +198,26 @@ class Kutuphane
         if (!uye.Kitaplar.Contains(kitap))
             throw new InvalidOperationException("Kitabı başka bir üye ödünç almış, iade gerçekleşmedi.");
 
+        decimal odenecekTutar = 0;
+        int odenecekGunSayisi = 0;
+        if (kitap.OduncTarihi is not null)
+        {
+            // 20 gün oldu ise, 6 dönecek.
+            int gunFarki = (DateTime.Today - kitap.OduncTarihi.Value).Days - 14;
+            // 6 ile 0 arasında en büyük değeri yani 6'yı dönecek, negatifse 0 dönecek.
+            odenecekGunSayisi = Math.Max(0, gunFarki);
+
+            odenecekTutar = odenecekGunSayisi * 5;
+        }
         // iade al
         kitap.IadeAlindi();
         uye.Kitaplar.Remove(kitap);
 
         Console.WriteLine($"{kitapAd} kitabı iade alındı.");
-
+        if (odenecekGunSayisi > 0)
+        {
+            Console.WriteLine($"{odenecekGunSayisi} gün gecikmiş, {odenecekTutar:C2} Ödemesi var.");
+        }
     }
     public void KitapListele()
     {
